@@ -45,10 +45,11 @@ jobs:
 
       - name: Package deb
         run: |
-          set -e
           R=build/Library/MobileSubstrate/DynamicLibraries
-          mkdir -p "$R" build/DEBIAN
-          cp KCMustPatch.dylib KCMustPatch.plist "$R/"
+          mkdir -p "$R" build/DEBIAN dist
+          echo "== files ==" | tee -a dist/build.log
+          ls -l KCMustPatch.dylib KCMustPatch.plist >> dist/build.log 2>&1
+          cp KCMustPatch.dylib KCMustPatch.plist "$R/" >> dist/build.log 2>&1
           printf '%s\n' \
             'Package: com.kc.mustpatch' \
             'Name: KC MustPatch' \
@@ -60,8 +61,9 @@ jobs:
             'Depends: mobilesubstrate' \
             'Description: Caocao driver must-accept switch patch' \
             > build/DEBIAN/control
-          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.1.0_iphoneos-arm64e.deb
-          ls -l dist
+          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.1.0_iphoneos-arm64e.deb >> dist/build.log 2>&1
+          echo "dpkg exit=$?" | tee -a dist/build.log
+          ls -l dist | tee -a dist/build.log
 
       - name: Commit result
         if: always()
@@ -69,12 +71,12 @@ jobs:
           git config user.name "ci"
           git config user.email "ci@local"
           git add -f dist KCMustPatch.dylib 2>/dev/null || true
-          ERR=$(grep -iE "error:|error |not found" dist/build.log 2>/dev/null | head -3 | tr '\n' '|' | tr -d '\r' | cut -c1-260)
-          if [ -z "$ERR" ]; then ERR=$(tail -c 240 dist/build.log 2>/dev/null | tr '\n' '|' | tr -d '\r'); fi
-          git commit -m "ci: $ERR" || echo "nothing to commit"
+          LAST=$(tail -c 400 dist/build.log 2>/dev/null | tr '\n' '|' | tr -d '\r')
+          git commit --allow-empty -m "ci: ${LAST:-no-log}" || true
           git push || echo "push failed"
 
       - name: Upload artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: debs
