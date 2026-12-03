@@ -14,9 +14,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Runner info
-        run: |
-          uname -a
-          ls -la
+        run: uname -a
 
       - name: Install deps
         run: |
@@ -25,28 +23,33 @@ jobs:
 
       - name: Install roothide theos
         run: |
-          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
+          git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
-          ls "$HOME/theos"
 
-      - name: Build roothide
+      - name: Build (log to dist/build.log)
         run: |
-          cp control.roothide control
-          make clean || true
-          make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1 || echo "ROOTHIDE_BUILD_FAILED"
           mkdir -p dist
-          ls -l packages || true
-          cp packages/*.deb dist/kc-mustpatch-roothide.deb 2>/dev/null || true
+          cp control.roothide control
+          set +e
+          { echo "== theos dir =="; ls "$HOME/theos" | head -20;
+            echo "== make ==";
+            make clean;
+            make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1 TARGET=iphone:clang:latest:15.0;
+            echo "make exit=$?";
+            ls -l packages 2>&1; } > dist/build.log 2>&1
+          cp packages/*.deb dist/kc-mustpatch-roothide.deb 2>/dev/null
+          tail -5 dist/build.log
 
-      - name: Build rootless
+      - name: Commit log + deb
+        if: always()
         run: |
-          cp control.rootless control
-          make clean || true
-          make package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1 || echo "ROOTLESS_BUILD_FAILED"
-          ls -l packages || true
-          cp packages/*.deb dist/kc-mustpatch-rootless.deb 2>/dev/null || true
-          ls -l dist
+          git config user.name "ci"
+          git config user.email "ci@local"
+          git add -f dist
+          MSG="ci: $(tail -c 350 dist/build.log | tr '\n' '|' | tr -d '\r')"
+          git commit -m "$MSG" || echo "nothing to commit"
+          git push || echo "push failed"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -54,11 +57,3 @@ jobs:
           name: debs
           path: dist/*.deb
           if-no-files-found: warn
-
-      - name: Commit debs back
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f dist
-          git commit -m "ci: build debs" || echo "nothing to commit"
-          git push
