@@ -18,7 +18,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang lld dpkg-dev git curl
           clang --version | head -2
-          ld64.lld --version || llvm-ld64-lld --version || true
 
       - name: Fetch iOS SDK
         run: |
@@ -50,17 +49,17 @@ jobs:
           R=build/Library/MobileSubstrate/DynamicLibraries
           mkdir -p "$R" build/DEBIAN
           cp KCMustPatch.dylib KCMustPatch.plist "$R/"
-          cat > build/DEBIAN/control <<'EOF'
-Package: com.kc.mustpatch
-Name: KC MustPatch
-Version: 0.1.0
-Architecture: iphoneos-arm64e
-Maintainer: kc
-Author: kc
-Section: Tweaks
-Depends: mobilesubstrate
-Description: Caocao driver must-accept switch patch
-EOF
+          printf '%s\n' \
+            'Package: com.kc.mustpatch' \
+            'Name: KC MustPatch' \
+            'Version: 0.1.0' \
+            'Architecture: iphoneos-arm64e' \
+            'Maintainer: kc' \
+            'Author: kc' \
+            'Section: Tweaks' \
+            'Depends: mobilesubstrate' \
+            'Description: Caocao driver must-accept switch patch' \
+            > build/DEBIAN/control
           dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.1.0_iphoneos-arm64e.deb
           ls -l dist
 
