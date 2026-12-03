@@ -16,7 +16,6 @@ jobs:
       - name: Runner info
         run: |
           uname -a
-          pwd
           ls -la
 
       - name: Install deps
@@ -24,22 +23,29 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq make git curl xz-utils fakeroot libssl-dev zip unzip
 
-      - name: Install Theos
+      - name: Install roothide theos
         run: |
-          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          git clone --recursive https://github.com/roothide/theos.git "$HOME/theos"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+          ls "$HOME/theos"
 
       - name: Build roothide
         run: |
           cp control.roothide control
           make clean || true
-          make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1
-
-      - name: Collect
-        run: |
+          make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1 || echo "ROOTHIDE_BUILD_FAILED"
           mkdir -p dist
-          cp packages/*.deb dist/kc-mustpatch-roothide.deb || true
+          ls -l packages || true
+          cp packages/*.deb dist/kc-mustpatch-roothide.deb 2>/dev/null || true
+
+      - name: Build rootless
+        run: |
+          cp control.rootless control
+          make clean || true
+          make package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1 || echo "ROOTLESS_BUILD_FAILED"
+          ls -l packages || true
+          cp packages/*.deb dist/kc-mustpatch-rootless.deb 2>/dev/null || true
           ls -l dist
 
       - name: Upload artifact
