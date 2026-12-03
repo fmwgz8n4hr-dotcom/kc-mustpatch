@@ -9,16 +9,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install deps
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq make git curl xz-utils fakeroot libssl-dev zip unzip
-
-      - name: Install roothide theos + toolchain + sdks
+      - name: Install Theos + SDKs
         run: |
           git clone https://github.com/roothide/theos.git "$HOME/theos"
           git -C "$HOME/theos" submodule update --init --recursive --depth 1
@@ -26,17 +21,14 @@ jobs:
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
-          echo "--- toolchain ---"
-          ls "$HOME/theos/toolchain" || true
-          ls "$HOME/theos/toolchain/linux/iphone/bin" 2>/dev/null | head || true
+          ls "$HOME/theos/sdks" | head
 
       - name: Build
         run: |
           mkdir -p dist
           cp control.roothide control
           set +e
-          { echo "PATH=$PATH"; echo "clang=$(command -v clang)";
-            echo "== make ==";
+          { echo "clang=$(xcrun -f clang)"; echo "== make ==";
             make clean;
             make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1;
             echo "make exit=$?";
