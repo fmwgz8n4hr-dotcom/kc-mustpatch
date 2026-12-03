@@ -1,5 +1,4 @@
 // KCMustPatch —— 曹操司机；纯 ObjC，不依赖 Logos
-Theos 工具链不可用时也能编
 
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
@@ -12,6 +11,8 @@ Theos 工具链不可用时也能编
 static NSString *const kPrefsPath = @"/var/mobile/Library/Preferences/com.kc.mustpatch.plist";
 static BOOL gDryRun = NO;
 static BOOL gFullScan = NO;
+
+static const double kDelays[] = { 1.5, 6.0, 15.0 };
 
 static BOOL selShouldPatch(const char *sel) {
     if (!sel) return NO;
@@ -82,11 +83,11 @@ __attribute__((constructor))
 static void kc_init(void) {
     @autoreleasepool {
         LOG(@"loaded into %@", [[NSBundle mainBundle] bundleIdentifier]);
-        const double delays[] = { 1.5, 6.0, 15.0 };
         for (int i = 0; i < 3; i++) {
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delays[i] * NSEC_PER_SEC)),
+            double d = kDelays[i];
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(d * NSEC_PER_SEC)),
                            dispatch_get_main_queue(), ^{
-                runScan([NSString stringWithFormat:@"t=%.1fs", delays[i]]);
+                runScan([NSString stringWithFormat:@"t=%.1fs", d]);
             });
         }
     }
