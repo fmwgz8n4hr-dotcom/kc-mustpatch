@@ -1,11 +1,15 @@
 SDK=/home/runner/sdks/iPhoneOS16.5.sdk
-clang exit=0
--rwxr-xr-x 1 runner runner 68368 Dec  3 02:45 KCMustPatch.dylib
+Tweak.m:36:20: error: property 'allKeys' not found on object of type '__strong id'
+    for (id k in v.allKeys) {
+                   ^
+1 error generated.
+clang exit=1
+-rwxr-xr-x 1 runner runner 68368 Dec  3 03:02 KCMustPatch.dylib
 == files ==
--rwxr-xr-x 1 runner runner 68368 Dec  3 02:45 KCMustPatch.dylib
--rw-r--r-- 1 runner runner    91 Dec  3 02:44 KCMustPatch.plist
+-rwxr-xr-x 1 runner runner 68368 Dec  3 03:02 KCMustPatch.dylib
+-rw-r--r-- 1 runner runner    91 Dec  3 03:02 KCMustPatch.plist
 dpkg-deb: building package 'com.kc.mustpatch' in 'dist/kc-mustpatch_0.1.0_iphoneos-arm64e.deb'.
 dpkg exit=0
 total 12
--rw-r--r-- 1 runner runner  364 Dec  3 02:45 build.log
--rw-r--r-- 1 runner runner 4434 Dec  3 02:45 kc-mustpatch_0.1.0_iphoneos-arm64e.deb
+-rw-r--r-- 1 runner runner  517 Dec  3 03:02 build.log
+-rw-r--r-- 1 runner runner 4438 Dec  3 03:02 kc-mustpatch_0.1.0_iphoneos-arm64e.deb
