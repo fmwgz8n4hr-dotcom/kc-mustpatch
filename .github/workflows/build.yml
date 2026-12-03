@@ -21,18 +21,21 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq make git curl xz-utils fakeroot libssl-dev zip unzip
 
-      - name: Install roothide theos
+      - name: Install roothide theos + sdks
         run: |
           git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/theos"
+          rm -rf "$HOME/theos/sdks"
+          git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+          ls "$HOME/theos/sdks" | head
 
       - name: Build (log to dist/build.log)
         run: |
           mkdir -p dist
           cp control.roothide control
           set +e
-          { echo "== theos dir =="; ls "$HOME/theos" | head -20;
+          { echo "== sdks =="; ls "$HOME/theos/sdks" | head;
             echo "== make ==";
             make clean;
             make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1 TARGET=iphone:clang:latest:15.0;
