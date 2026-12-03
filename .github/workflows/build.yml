@@ -1,0 +1,52 @@
+name: build-deb
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Theos
+        run: |
+          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
+          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
+          echo "$HOME/theos/bin" >> $GITHUB_PATH
+
+      - name: Build roothide
+        run: |
+          cp control.roothide control
+          make clean || true
+          make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1
+          mkdir -p dist
+          for f in packages/*.deb; do cp "$f" dist/kc-mustpatch-roothide.deb; done
+          ls -l dist
+
+      - name: Build rootless
+        run: |
+          cp control.rootless control
+          make clean || true
+          make package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1
+          mkdir -p dist
+          for f in packages/*.deb; do cp "$f" dist/kc-mustpatch-rootless.deb; done
+          ls -l dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: debs
+          path: dist/*.deb
+
+      - name: Commit debs back
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f dist
+          git commit -m "ci: build debs" || echo "nothing to commit"
+          git push

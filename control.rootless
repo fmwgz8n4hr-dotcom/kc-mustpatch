@@ -1,0 +1,10 @@
+Package: com.kc.mustpatch
+Name: KC MustPatch
+Version: 0.1.0
+Architecture: iphoneos-arm64
+Maintainer: kc
+Author: kc
+Section: Tweaks
+Depends: mobilesubstrate
+Description: Caocao driver must-accept switch patch
+Installed-Size: 64
