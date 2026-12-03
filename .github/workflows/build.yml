@@ -18,20 +18,25 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq make git curl xz-utils fakeroot libssl-dev zip unzip
 
-      - name: Install roothide theos + sdks
+      - name: Install roothide theos + toolchain + sdks
         run: |
-          git clone --recursive --depth 1 https://github.com/roothide/theos.git "$HOME/theos"
+          git clone https://github.com/roothide/theos.git "$HOME/theos"
+          git -C "$HOME/theos" submodule update --init --recursive --depth 1
           rm -rf "$HOME/theos/sdks"
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+          echo "--- toolchain ---"
+          ls "$HOME/theos/toolchain" || true
+          ls "$HOME/theos/toolchain/linux/iphone/bin" 2>/dev/null | head || true
 
       - name: Build
         run: |
           mkdir -p dist
           cp control.roothide control
           set +e
-          { echo "== make ==";
+          { echo "PATH=$PATH"; echo "clang=$(command -v clang)";
+            echo "== make ==";
             make clean;
             make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1;
             echo "make exit=$?";
@@ -45,7 +50,7 @@ jobs:
           git config user.name "ci"
           git config user.email "ci@local"
           git add -f dist
-          ERR=$(grep -iE "error:|error " dist/build.log | head -4 | tr '\n' '|' | tr -d '\r' | cut -c1-300)
+          ERR=$(grep -iE "error:|error |not found" dist/build.log | head -4 | tr '\n' '|' | tr -d '\r' | cut -c1-300)
           if [ -z "$ERR" ]; then ERR=$(tail -c 300 dist/build.log | tr '\n' '|' | tr -d '\r'); fi
           git commit -m "ci: $ERR" || echo "nothing to commit"
           git push || echo "push failed"
