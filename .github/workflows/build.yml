@@ -27,9 +27,9 @@ jobs:
       - name: Compile dylib
         run: |
           mkdir -p dist
+          rm -f KCMustPatch.dylib
           SDK=$(ls -d "$HOME/sdks"/iPhoneOS*.sdk | sort -V | tail -1)
           echo "SDK=$SDK" | tee dist/build.log
-          set +e
           clang -target arm64e-apple-ios15.0 \
             -isysroot "$SDK" \
             -dynamiclib -fobjc-arc -fblocks -O2 \
@@ -38,22 +38,19 @@ jobs:
             -Wl,-install_name,/Library/MobileSubstrate/DynamicLibraries/KCMustPatch.dylib \
             -Wl,-platform_version,ios,15.0,15.0 \
             -framework Foundation -framework UIKit \
-            -o KCMustPatch.dylib Tweak.m >> dist/build.log 2>&1
-          echo "clang exit=$?" | tee -a dist/build.log
-          ls -l KCMustPatch.dylib >> dist/build.log 2>&1
-          tail -20 dist/build.log
+            -o KCMustPatch.dylib Tweak.m 2>&1 | tee -a dist/build.log
+          test -f KCMustPatch.dylib
+          ls -l KCMustPatch.dylib | tee -a dist/build.log
 
       - name: Package deb
         run: |
           R=build/Library/MobileSubstrate/DynamicLibraries
           mkdir -p "$R" build/DEBIAN dist
-          echo "== files ==" | tee -a dist/build.log
-          ls -l KCMustPatch.dylib KCMustPatch.plist >> dist/build.log 2>&1
-          cp KCMustPatch.dylib KCMustPatch.plist "$R/" >> dist/build.log 2>&1
+          cp KCMustPatch.dylib KCMustPatch.plist "$R/"
           printf '%s\n' \
             'Package: com.kc.mustpatch' \
             'Name: KC MustPatch' \
-            'Version: 0.1.0' \
+            'Version: 0.2.1' \
             'Architecture: iphoneos-arm64e' \
             'Maintainer: kc' \
             'Author: kc' \
@@ -61,8 +58,7 @@ jobs:
             'Depends: mobilesubstrate' \
             'Description: Caocao driver must-accept switch patch' \
             > build/DEBIAN/control
-          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.1.0_iphoneos-arm64e.deb >> dist/build.log 2>&1
-          echo "dpkg exit=$?" | tee -a dist/build.log
+          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.2.1_iphoneos-arm64e.deb | tee -a dist/build.log
           ls -l dist | tee -a dist/build.log
 
       - name: Commit result
@@ -70,7 +66,7 @@ jobs:
         run: |
           git config user.name "ci"
           git config user.email "ci@local"
-          git add -f dist KCMustPatch.dylib 2>/dev/null || true
+          git add -f dist 2>/dev/null || true
           LAST=$(tail -c 400 dist/build.log 2>/dev/null | tr '\n' '|' | tr -d '\r')
           git commit --allow-empty -m "ci: ${LAST:-no-log}" || true
           git push || echo "push failed"

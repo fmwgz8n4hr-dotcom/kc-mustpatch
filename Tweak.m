@@ -1,5 +1,4 @@
-// KCMustPatch 0.2.0 —— 把「必接」类字段在客户端压成 false
-// 新增：KVC / MJExtension / YYModel 三条字典→模型通路的拦截 + 文件日志
+// KCMustPatch 0.2.1 —— 把「必接」类字段在客户端压成 false
 
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
@@ -17,8 +16,7 @@ static void kc_log(NSString *fmt, ...) {
     NSString *s = [[NSString alloc] initWithFormat:fmt arguments:ap];
     va_end(ap);
     NSLog(@"[KCMustPatch] %@", s);
-    NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:
-                   [@"Documents" stringByAppendingPathComponent:kLogName]];
+    NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kcmustpatch.log"];
     FILE *f = fopen(p.UTF8String, "a");
     if (f) { fprintf(f, "%s\n", s.UTF8String); fclose(f); }
 }
@@ -32,17 +30,16 @@ static BOOL keyLooksMust(NSString *k) {
 
 static id sanitizeDict(id v) {
     if (![v isKindOfClass:NSDictionary.class]) return v;
-    NSMutableDictionary *m = [v mutableCopy];
-    for (id k in v.allKeys) {
+    NSDictionary *d = (NSDictionary *)v;
+    NSMutableDictionary *m = [d mutableCopy];
+    for (id k in d.allKeys) {
         if (keyLooksMust(k)) {
-            kc_log(@"dict[%@] %@ -> 0", k, v[k]);
+            kc_log(@"dict[%@] %@ -> 0", k, d[k]);
             if (!gDryRun) m[k] = @(0);
         }
     }
     return gDryRun ? v : m;
 }
-
-#pragma mark - 1. BOOL getter
 
 static BOOL selShouldPatch(const char *sel) {
     if (!sel) return NO;
@@ -84,8 +81,6 @@ static void patchOneClass(Class cls, int *patched, int *logged) {
     free(ms);
 }
 
-#pragma mark - 2. KVC
-
 static void (*orig_setValue_forKey)(id, SEL, id, NSString *);
 static void kc_setValue_forKey(id self, SEL _cmd, id value, NSString *key) {
     if (keyLooksMust(key)) {
@@ -99,8 +94,6 @@ static void (*orig_setValuesForKeysWithDictionary)(id, SEL, NSDictionary *);
 static void kc_setValuesForKeysWithDictionary(id self, SEL _cmd, NSDictionary *dict) {
     orig_setValuesForKeysWithDictionary(self, _cmd, sanitizeDict(dict));
 }
-
-#pragma mark - 3. MJExtension / YYModel
 
 static void (*orig_mj_setKeyValues)(id, SEL, id);
 static void kc_mj_setKeyValues(id self, SEL _cmd, id value) {
@@ -121,8 +114,6 @@ static void hookIfExists(Class cls, const char *selName, IMP newImp, void **orig
     method_setImplementation(m, newImp);
     kc_log(@"hooked -[%s %s]", class_getName(cls), selName);
 }
-
-#pragma mark - 入口
 
 static void runScan(void) {
     @autoreleasepool {
