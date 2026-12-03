@@ -1,4 +1,6 @@
-// KCMustPatch 0.2.1 —— 把「必接」类字段在客户端压成 false
+// KCMustPatch 0.3.0
+// 0.2.1 的 NSObject KVC hook 误伤 UIKit，已删除。
+// 现在只动：BOOL getter + 模型类上的 MJExtension/YYModel 字典入模型
 
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
@@ -7,9 +9,9 @@
 #import <dispatch/dispatch.h>
 
 static NSString *const kPrefsPath = @"/var/mobile/Library/Preferences/com.kc.mustpatch.plist";
-static NSString *const kLogName   = @"kcmustpatch.log";
 static BOOL gDryRun = NO;
 static BOOL gFullScan = NO;
+static NSArray<NSString *> *gTargetClasses = nil;
 
 static void kc_log(NSString *fmt, ...) {
     va_list ap; va_start(ap, fmt);
@@ -24,22 +26,43 @@ static void kc_log(NSString *fmt, ...) {
 static BOOL keyLooksMust(NSString *k) {
     if (![k isKindOfClass:NSString.class]) return NO;
     NSString *l = k.lowercaseString;
-    return ([l containsString:@"must"] || [l containsString:@"require"]
-            || [l isEqualToString:@"force"] || [l hasSuffix:@"_force"]);
+    return ([l containsString:@"must"] || [l containsString:@"require"]);
 }
 
-static id sanitizeDict(id v) {
+// 只管业务模型类，绝不碰 NSObject / UIKit
+static BOOL classIsModel(id obj) {
+    if (!obj) return NO;
+    Class c = object_getClass(obj);
+    if (!c) return NO;
+    const char *cn = class_getName(c);
+    if (!cn) return NO;
+    for (NSString *t in gTargetClasses) {
+        if (strcmp(cn, t.UTF8String) == 0) return YES;
+    }
+    static const char *keys[] = { "Order", "Level", "Car", "Receive",
+                                  "Setting", "Dispatch", "Grab", NULL };
+    for (int i = 0; keys[i]; i++) {
+        if (strstr(cn, keys[i])) return YES;
+    }
+    return NO;
+}
+
+static id sanitizeDict(id v, id owner) {
     if (![v isKindOfClass:NSDictionary.class]) return v;
+    if (!classIsModel(owner)) return v;
     NSDictionary *d = (NSDictionary *)v;
     NSMutableDictionary *m = [d mutableCopy];
     for (id k in d.allKeys) {
-        if (keyLooksMust(k)) {
-            kc_log(@"dict[%@] %@ -> 0", k, d[k]);
-            if (!gDryRun) m[k] = @(0);
-        }
+        if (!keyLooksMust(k)) continue;
+        id val = d[k];
+        if (![val isKindOfClass:NSNumber.class]) continue;   // 只改数字，字符串不动
+        kc_log(@"dict[%@] %@ -> 0  owner=%@", k, val, NSStringFromClass(object_getClass(owner)));
+        if (!gDryRun) m[k] = @(0);
     }
     return gDryRun ? v : m;
 }
+
+#pragma mark - BOOL getter
 
 static BOOL selShouldPatch(const char *sel) {
     if (!sel) return NO;
@@ -71,7 +94,7 @@ static void patchOneClass(Class cls, int *patched, int *logged) {
         const char *sel = sel_getName(method_getName(ms[i]));
         const char *t   = method_getTypeEncoding(ms[i]);
         if (!selShouldPatch(sel) || !isBoolGetter(sel, t)) continue;
-        kc_log(@"BOOL -[%s %s] %s", cn, sel, t);
+        kc_log(@"BOOL -[%s %s]", cn, sel);
         (*logged)++;
         if (gDryRun) continue;
         IMP no = imp_implementationWithBlock(^BOOL(id _s){ return NO; });
@@ -81,34 +104,20 @@ static void patchOneClass(Class cls, int *patched, int *logged) {
     free(ms);
 }
 
-static void (*orig_setValue_forKey)(id, SEL, id, NSString *);
-static void kc_setValue_forKey(id self, SEL _cmd, id value, NSString *key) {
-    if (keyLooksMust(key)) {
-        kc_log(@"KVC %@.%@ = %@ -> 0", object_getClass(self), key, value);
-        if (!gDryRun) value = @(NO);
-    }
-    orig_setValue_forKey(self, _cmd, value, key);
-}
-
-static void (*orig_setValuesForKeysWithDictionary)(id, SEL, NSDictionary *);
-static void kc_setValuesForKeysWithDictionary(id self, SEL _cmd, NSDictionary *dict) {
-    orig_setValuesForKeysWithDictionary(self, _cmd, sanitizeDict(dict));
-}
+#pragma mark - 字典入模型
 
 static void (*orig_mj_setKeyValues)(id, SEL, id);
 static void kc_mj_setKeyValues(id self, SEL _cmd, id value) {
-    orig_mj_setKeyValues(self, _cmd, sanitizeDict(value));
+    orig_mj_setKeyValues(self, _cmd, sanitizeDict(value, self));
 }
-
 static void (*orig_yy_modelSetWithDictionary)(id, SEL, id);
 static void kc_yy_modelSetWithDictionary(id self, SEL _cmd, id value) {
-    orig_yy_modelSetWithDictionary(self, _cmd, sanitizeDict(value));
+    orig_yy_modelSetWithDictionary(self, _cmd, sanitizeDict(value, self));
 }
 
 static void hookIfExists(Class cls, const char *selName, IMP newImp, void **orig) {
     if (!cls) return;
-    SEL s = sel_registerName(selName);
-    Method m = class_getInstanceMethod(cls, s);
+    Method m = class_getInstanceMethod(cls, sel_registerName(selName));
     if (!m) return;
     *orig = (void *)method_getImplementation(m);
     method_setImplementation(m, newImp);
@@ -120,13 +129,10 @@ static void runScan(void) {
         NSDictionary *prefs = [NSDictionary dictionaryWithContentsOfFile:kPrefsPath];
         gDryRun   = [prefs[@"dryRun"]   boolValue];
         gFullScan = [prefs[@"fullScan"] boolValue];
+        NSArray *tc = prefs[@"targetClasses"];
+        gTargetClasses = [tc isKindOfClass:NSArray.class] ? tc : @[];
 
-        if (!orig_setValue_forKey) {
-            hookIfExists(objc_getClass("NSObject"), "setValue:forKey:",
-                         (IMP)kc_setValue_forKey, (void **)&orig_setValue_forKey);
-            hookIfExists(objc_getClass("NSObject"), "setValuesForKeysWithDictionary:",
-                         (IMP)kc_setValuesForKeysWithDictionary,
-                         (void **)&orig_setValuesForKeysWithDictionary);
+        if (!orig_mj_setKeyValues) {
             hookIfExists(objc_getClass("NSObject"), "mj_setKeyValues:",
                          (IMP)kc_mj_setKeyValues, (void **)&orig_mj_setKeyValues);
             hookIfExists(objc_getClass("NSObject"), "yy_modelSetWithDictionary:",

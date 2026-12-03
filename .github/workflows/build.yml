@@ -50,7 +50,7 @@ jobs:
           printf '%s\n' \
             'Package: com.kc.mustpatch' \
             'Name: KC MustPatch' \
-            'Version: 0.2.1' \
+            'Version: 0.3.0' \
             'Architecture: iphoneos-arm64e' \
             'Maintainer: kc' \
             'Author: kc' \
@@ -58,7 +58,7 @@ jobs:
             'Depends: mobilesubstrate' \
             'Description: Caocao driver must-accept switch patch' \
             > build/DEBIAN/control
-          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.2.1_iphoneos-arm64e.deb | tee -a dist/build.log
+          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.3.0_iphoneos-arm64e.deb | tee -a dist/build.log
           ls -l dist | tee -a dist/build.log
 
       - name: Commit result
