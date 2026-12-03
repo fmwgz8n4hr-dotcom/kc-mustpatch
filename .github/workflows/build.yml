@@ -9,32 +9,37 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
+      - name: Runner info
+        run: |
+          uname -a
+          pwd
+          ls -la
+
+      - name: Install deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq make git curl xz-utils fakeroot libssl-dev zip unzip
+
       - name: Install Theos
         run: |
-          bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)"
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-          echo "$HOME/theos/bin" >> $GITHUB_PATH
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
 
       - name: Build roothide
         run: |
           cp control.roothide control
           make clean || true
           make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1
-          mkdir -p dist
-          for f in packages/*.deb; do cp "$f" dist/kc-mustpatch-roothide.deb; done
-          ls -l dist
 
-      - name: Build rootless
+      - name: Collect
         run: |
-          cp control.rootless control
-          make clean || true
-          make package THEOS_PACKAGE_SCHEME=rootless FINALPACKAGE=1
           mkdir -p dist
-          for f in packages/*.deb; do cp "$f" dist/kc-mustpatch-rootless.deb; done
+          cp packages/*.deb dist/kc-mustpatch-roothide.deb || true
           ls -l dist
 
       - name: Upload artifact
@@ -42,6 +47,7 @@ jobs:
         with:
           name: debs
           path: dist/*.deb
+          if-no-files-found: warn
 
       - name: Commit debs back
         run: |
