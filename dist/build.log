@@ -1,8 +1,9 @@
 SDK=/home/runner/sdks/iPhoneOS16.5.sdk
--rwxr-xr-x 1 runner runner 70480 Dec  3 03:12 KCMustPatch.dylib
-dpkg-deb: building package 'com.kc.mustpatch' in 'dist/kc-mustpatch_0.3.0_iphoneos-arm64e.deb'.
-total 28
--rw-r--r-- 1 runner runner  199 Dec  3 03:12 build.log
--rw-r--r-- 1 runner runner 4438 Dec  3 03:11 kc-mustpatch_0.1.0_iphoneos-arm64e.deb
--rw-r--r-- 1 runner runner 6518 Dec  3 03:11 kc-mustpatch_0.2.1_iphoneos-arm64e.deb
--rw-r--r-- 1 runner runner 6454 Dec  3 03:12 kc-mustpatch_0.3.0_iphoneos-arm64e.deb
+-rwxr-xr-x 1 runner runner 68736 Dec  3 03:18 KCMustPatch.dylib
+dpkg-deb: building package 'com.kc.mustpatch' in 'dist/kc-mustpatch_0.4.0_iphoneos-arm64e.deb'.
+total 36
+-rw-r--r-- 1 runner runner  199 Dec  3 03:18 build.log
+-rw-r--r-- 1 runner runner 4438 Dec  3 03:18 kc-mustpatch_0.1.0_iphoneos-arm64e.deb
+-rw-r--r-- 1 runner runner 6518 Dec  3 03:18 kc-mustpatch_0.2.1_iphoneos-arm64e.deb
+-rw-r--r-- 1 runner runner 6454 Dec  3 03:18 kc-mustpatch_0.3.0_iphoneos-arm64e.deb
+-rw-r--r-- 1 runner runner 4628 Dec  3 03:18 kc-mustpatch_0.4.0_iphoneos-arm64e.deb
