@@ -17,12 +17,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq clang lld dpkg-dev git curl
-          clang --version | head -2
 
       - name: Fetch iOS SDK
         run: |
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/sdks"
-          ls "$HOME/sdks" | head
 
       - name: Compile dylib
         run: |
@@ -50,7 +48,7 @@ jobs:
           printf '%s\n' \
             'Package: com.kc.mustpatch' \
             'Name: KC MustPatch' \
-            'Version: 0.3.0' \
+            'Version: 0.4.0' \
             'Architecture: iphoneos-arm64e' \
             'Maintainer: kc' \
             'Author: kc' \
@@ -58,7 +56,7 @@ jobs:
             'Depends: mobilesubstrate' \
             'Description: Caocao driver must-accept switch patch' \
             > build/DEBIAN/control
-          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.3.0_iphoneos-arm64e.deb | tee -a dist/build.log
+          dpkg-deb -Zgzip -b build dist/kc-mustpatch_0.4.0_iphoneos-arm64e.deb | tee -a dist/build.log
           ls -l dist | tee -a dist/build.log
 
       - name: Commit result
