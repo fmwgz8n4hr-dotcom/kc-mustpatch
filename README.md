@@ -1,6 +1,8 @@
 # KC MustPatch
 
-曹操司机 (`com.caocao.dcdriver`) 接单设置的"必接订单"开关压制。
+曹操司机 (`com.caocao.dcdriver`) 接单设置的「必接订单」开关压制。
+
+触发构建：2026-12-03 public repo -> macOS runner
 
 ## 它做什么
 
@@ -27,9 +29,9 @@ log stream --style compact --predicate 'eventMessage CONTAINS "[KCMustPatch]"'
 
 ## 构建
 
-Actions 会自动编两个包（roothide / rootless），产物同时上传 artifact 并提交到 `dist/`。
+Actions 自动编 roothide 包，产物落在 `dist/`。
 
-本地构建：
+本地：
 
 ```bash
 cp control.roothide control
@@ -38,4 +40,4 @@ make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1
 
 ## 边界
 
-只改客户端判断。服务端若强制派单，标签消失但拒单仍会被记录。验证方式：挑一个"必接"单点拒单，看是否掉分。
+只改客户端判断。服务端若强制派单，标签消失但拒单仍会被记录。验证：挑一个「必接」单点拒单，看是否掉分。
