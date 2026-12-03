@@ -1,8 +1,10 @@
 // KCMustPatch —— 曹操司机（com.caocao.dcdriver）
-// 把接单设置里 isMustType / isRequire* / isForce* 这类 BOOL 开关压成 NO
 
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
+#import <string.h>
+#import <stdbool.h>
+#import <dispatch/dispatch.h>
 
 #define LOG(fmt, ...) NSLog(@"[KCMustPatch] " fmt, ##__VA_ARGS__)
 
@@ -16,7 +18,9 @@ static BOOL selShouldPatch(const char *sel) {
     if (strcmp(sel, "isMustType") == 0) return YES;
     static const char *keys[] = { "Must", "must", "Require", "require",
                                   "Force", "force", "Compulsory", "compulsory", NULL };
-    for (int i = 0; keys[i]; i++) if (strstr(sel, keys[i])) return YES;
+    for (int i = 0; keys[i]; i++) {
+        if (strstr(sel, keys[i])) return YES;
+    }
     return NO;
 }
 
@@ -31,7 +35,9 @@ static BOOL classLooksRelevant(const char *name) {
     if (gFullScan) return YES;
     static const char *keys[] = { "Order", "Setting", "Receive", "Level",
                                   "Dispatch", "Car", "Driver", "Grab", NULL };
-    for (int i = 0; keys[i]; i++) if (strstr(name, keys[i])) return YES;
+    for (int i = 0; keys[i]; i++) {
+        if (strstr(name, keys[i])) return YES;
+    }
     return NO;
 }
 

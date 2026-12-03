@@ -13,9 +13,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Runner info
-        run: uname -a
-
       - name: Install deps
         run: |
           sudo apt-get update -qq
@@ -28,21 +25,19 @@ jobs:
           git clone --depth 1 https://github.com/theos/sdks.git "$HOME/theos/sdks"
           echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
           echo "$HOME/theos/bin" >> "$GITHUB_PATH"
-          ls "$HOME/theos/sdks" | head
 
-      - name: Build (log to dist/build.log)
+      - name: Build
         run: |
           mkdir -p dist
           cp control.roothide control
           set +e
-          { echo "== sdks =="; ls "$HOME/theos/sdks" | head;
-            echo "== make ==";
+          { echo "== make ==";
             make clean;
-            make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1 TARGET=iphone:clang:latest:15.0;
+            make package THEOS_PACKAGE_SCHEME=roothide FINALPACKAGE=1;
             echo "make exit=$?";
             ls -l packages 2>&1; } > dist/build.log 2>&1
           cp packages/*.deb dist/kc-mustpatch-roothide.deb 2>/dev/null
-          tail -5 dist/build.log
+          tail -12 dist/build.log
 
       - name: Commit log + deb
         if: always()
@@ -50,8 +45,9 @@ jobs:
           git config user.name "ci"
           git config user.email "ci@local"
           git add -f dist
-          MSG="ci: $(tail -c 350 dist/build.log | tr '\n' '|' | tr -d '\r')"
-          git commit -m "$MSG" || echo "nothing to commit"
+          ERR=$(grep -iE "error:|error " dist/build.log | head -4 | tr '\n' '|' | tr -d '\r' | cut -c1-300)
+          if [ -z "$ERR" ]; then ERR=$(tail -c 300 dist/build.log | tr '\n' '|' | tr -d '\r'); fi
+          git commit -m "ci: $ERR" || echo "nothing to commit"
           git push || echo "push failed"
 
       - name: Upload artifact
